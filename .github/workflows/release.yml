@@ -1,0 +1,46 @@
+# Tests every change and builds the package that goes to the Dify Marketplace.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Test with the locked versions
+        run: |
+          python -m pip install uv==0.9.18
+          uv run --frozen python -m pytest -q
+      - name: Check that every version matches
+        run: |
+          version=$(sed -n 's/^version: //p' manifest.yaml)
+          grep -qx "version = \"$version\"" pyproject.toml
+          if [ "$GITHUB_REF_TYPE" = tag ]; then test "v$version" = "$GITHUB_REF_NAME"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Package with Dify's own tool
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/dify" https://github.com/langgenius/dify-plugin-daemon/releases/download/0.6.20/dify-plugin-linux-amd64
+          echo "825e2585cddd9aa6fd3887e939cc8ed5caaf506372b01bed9a32a58f55a3504d  $RUNNER_TEMP/dify" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/dify"
+          rm -rf .venv .pytest_cache
+          "$RUNNER_TEMP/dify" plugin package . -o "$RUNNER_TEMP/askpull-$VERSION.difypkg"
+          unzip -l "$RUNNER_TEMP/askpull-$VERSION.difypkg"
+          ! unzip -l "$RUNNER_TEMP/askpull-$VERSION.difypkg" | grep -E 'tests/|\.venv|__pycache__|\.env'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: askpull-difypkg
+          path: ${{ runner.temp }}/askpull-*.difypkg
+          if-no-files-found: error

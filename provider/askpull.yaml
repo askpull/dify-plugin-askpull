@@ -1,0 +1,35 @@
+identity:
+  author: askpull
+  name: askpull
+  label:
+    en_US: AskPull
+    zh_Hans: AskPull
+  description:
+    en_US: Ask Doubao, DeepSeek, ChatGPT, Gemini and other AI platforms a question and get the answer users see, with its sources.
+    zh_Hans: 向豆包、DeepSeek、ChatGPT、Gemini 等 AI 平台提问，拿到用户实际看到的回答和引用来源。
+  icon: icon.svg
+  icon_dark: icon-dark.svg
+  tags:
+    - search
+    - business
+credentials_for_provider:
+  api_key:
+    type: secret-input
+    required: true
+    label:
+      en_US: AskPull API key
+      zh_Hans: AskPull 密钥
+    placeholder:
+      en_US: ap_...
+      zh_Hans: ap_...
+    help:
+      en_US: Create a key with a spending cap in the AskPull console
+      zh_Hans: 在 AskPull 控制台新建密钥，建议设置消费上限
+    url: https://askpull.app/console#/keys
+tools:
+  - tools/ask_ai.yaml
+  - tools/get_answers.yaml
+  - tools/brand_visibility.yaml
+extra:
+  python:
+    source: provider/askpull.py

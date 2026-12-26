@@ -1,0 +1,16 @@
+[project]
+name = "dify-plugin-askpull"
+version = "0.1.0"
+description = "Dify plugin that collects answers and citations from Doubao, DeepSeek, ChatGPT, Gemini and other AI platforms"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["askpull>=0.1.2,<0.2", "dify_plugin>=0.10.2,<0.12"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 120

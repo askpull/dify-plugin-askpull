@@ -1,0 +1,135 @@
+identity:
+  name: brand_visibility
+  author: askpull
+  label:
+    en_US: Brand visibility
+    zh_Hans: 品牌可见度
+description:
+  human:
+    en_US: Count how often collected answers name a brand and cite its websites. Free
+    zh_Hans: 统计已采集的回答里，品牌被提到、官网被引用的比例，免费
+  llm: From answers already collected with AskPull, work out how often each AI platform names a brand and cites its websites, with a 95% range. Free. A result marked as too few answers does not support a conclusion.
+extra:
+  python:
+    source: tools/brand_visibility.py
+parameters:
+- name: task_ids
+  type: string
+  form: llm
+  required: true
+  label:
+    en_US: Task IDs
+    zh_Hans: 任务 ID
+  human_description:
+    en_US: Tasks whose answers to count, separated by commas, up to 20
+    zh_Hans: 统计哪些任务的回答，用逗号分隔，最多 20 个
+  llm_description: The task_ids whose answers to count, separated by commas.
+- name: brand
+  type: string
+  form: llm
+  required: true
+  label:
+    en_US: Brand
+    zh_Hans: 品牌
+  human_description:
+    en_US: The name to look for
+    zh_Hans: 要查找的品牌名
+  llm_description: The brand name to look for.
+- name: aliases
+  type: string
+  form: llm
+  required: false
+  label:
+    en_US: Aliases
+    zh_Hans: 别名
+  human_description:
+    en_US: Other spellings of the brand, separated by commas
+    zh_Hans: 品牌的其他写法，用逗号分隔
+  llm_description: Other spellings of the brand, separated by commas.
+- name: domains
+  type: string
+  form: llm
+  required: false
+  label:
+    en_US: Websites
+    zh_Hans: 官网域名
+  human_description:
+    en_US: The brand's websites, separated by commas, such as example.com
+    zh_Hans: 品牌的网站，用逗号分隔，例如 example.com
+  llm_description: The brand's websites, separated by commas, such as example.com, to see how often they are cited.
+- name: competitors
+  type: string
+  form: llm
+  required: false
+  label:
+    en_US: Competitors
+    zh_Hans: 竞品
+  human_description:
+    en_US: Competing brands to compare with, separated by commas
+    zh_Hans: 要对比的竞品，用逗号分隔
+  llm_description: Competing brands to compare with, separated by commas.
+output_schema:
+  type: object
+  properties:
+    platforms:
+      type: array
+      description: One entry per platform
+      items:
+        type: object
+        properties:
+          platform:
+            type: string
+          answered:
+            type: number
+          mention_rate:
+            type: object
+            properties:
+              value:
+                type: number
+              low:
+                type: number
+              high:
+                type: number
+              count:
+                type: number
+              sample_size:
+                type: number
+              enough:
+                type: boolean
+          citation_rate:
+            type: object
+            properties:
+              value:
+                type: number
+              low:
+                type: number
+              high:
+                type: number
+              count:
+                type: number
+              sample_size:
+                type: number
+              enough:
+                type: boolean
+          brands:
+            type: array
+            items:
+              type: object
+              properties:
+                brand:
+                  type: string
+                mention_rate:
+                  type: object
+                  properties:
+                    value:
+                      type: number
+                    low:
+                      type: number
+                    high:
+                      type: number
+                    count:
+                      type: number
+                    sample_size:
+                      type: number
+                    enough:
+                      type: boolean
