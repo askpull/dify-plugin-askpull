@@ -3,8 +3,6 @@ name: Dify Community Edition
 
 on:
   workflow_dispatch:
-  push:
-    branches: [dify-community]
 
 permissions:
   contents: read
