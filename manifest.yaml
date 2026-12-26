@@ -29,6 +29,10 @@ meta:
     language: python
     version: '3.12'
     entrypoint: main
+network:
+  domains:
+    - api.askpull.app
 privacy: PRIVACY.md
+contact: support@askpull.app
 repo: https://github.com/askpull/dify-plugin-askpull
 verified: false
