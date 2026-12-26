@@ -1,0 +1,58 @@
+# Installs the plugin in a real Dify Community Edition and runs its tools. No AskPull key, no cost.
+name: Dify Community Edition
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [dify-community]
+
+permissions:
+  contents: read
+
+env:
+  DIFY_VERSION: 1.21.1
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Package with Dify's own tool
+        run: |
+          python3 -m pip install --user --break-system-packages -q uv==0.9.18
+          curl -fsSLo "$RUNNER_TEMP/dify" https://github.com/langgenius/dify-plugin-daemon/releases/download/0.6.20/dify-plugin-linux-amd64
+          echo "825e2585cddd9aa6fd3887e939cc8ed5caaf506372b01bed9a32a58f55a3504d  $RUNNER_TEMP/dify" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/dify"
+          "$RUNNER_TEMP/dify" plugin package . -o "$RUNNER_TEMP/askpull.difypkg"
+          cp -r . "$RUNNER_TEMP/fake"
+          sed -i 's|return AskPull(key)|return AskPull(key, "http://askpull:8080")|' "$RUNNER_TEMP/fake/tools/common.py"
+          grep -q "http://askpull:8080" "$RUNNER_TEMP/fake/tools/common.py"
+          "$RUNNER_TEMP/dify" plugin package "$RUNNER_TEMP/fake" -o "$RUNNER_TEMP/fake.difypkg"
+      - name: Start Dify
+        run: |
+          git clone -q --depth 1 -b "$DIFY_VERSION" https://github.com/langgenius/dify "$RUNNER_TEMP/src"
+          cd "$RUNNER_TEMP/src/docker"
+          cp .env.example .env
+          sed -i "s|^DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN=.*|DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN=$(openssl rand -hex 32)|" .env
+          # Dify accepts a package that is not from its Marketplace only with this off.
+          echo "FORCE_VERIFYING_SIGNATURE=false" >> .env
+          cat > docker-compose.override.yaml <<YAML
+          services:
+            askpull:
+              image: python:3.12-slim
+              command: python -u /api.py serve
+              volumes: ["$GITHUB_WORKSPACE/tests/dify_community.py:/api.py:ro"]
+              ports: ["127.0.0.1:8099:8080"]
+          YAML
+          docker compose up -d --quiet-pull
+      - name: Install the plugin and run its tools
+        run: python3 tests/dify_community.py "$RUNNER_TEMP/askpull.difypkg" "$RUNNER_TEMP/fake.difypkg"
+      - name: Show the logs
+        if: failure()
+        run: |
+          cd "$RUNNER_TEMP/src/docker"
+          docker compose ps --all
+          docker compose logs --tail 80 api plugin_daemon askpull
